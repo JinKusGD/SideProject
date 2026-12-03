@@ -1,32 +1,20 @@
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using UnityEditor;
-using UnityEditor.AddressableAssets;
-using UnityEditor.AddressableAssets.Settings;
-using UnityEditor.AddressableAssets.Settings.GroupSchemas;
 using UnityEngine;
 using UnityEngine.Networking;
 
 public static class LocalizationExporter
 {
     private const string ExportMenuPath = "Tools/Localization/Export Json From Google Sheet";
-    private const string SettingsMenuPath = "Tools/Localization/Select Export Settings";
+    private const string TabName = "Localization";
 
-    private const string DefaultSettingsPath = "Assets/Ignore/LocalizationExportSettings.asset";
-
-    private const string ResourcesRoot = "Assets/Resources/";
-    private const string MainAssetFolder = "Assets/Localization/Main/";
-
-    private const string AddressableGroupName = "Localization";
     private const string KeysFilePath = "Assets/Scripts/Localization/LocalizationKeys.cs";
 
     private const string KeyColumnName = "Key";
     private const string GroupColumnName = "Group";
-    private const string CommentRowPrefix = "//";
 
     private static readonly Regex KeyPattern = new Regex("^[A-Z][A-Z0-9_]*$");
 
@@ -43,68 +31,15 @@ public static class LocalizationExporter
             return;
         }
 
-        if (!TryFindSettings(out LocalizationExportSettings settings))
+        if (!GoogleSheetSettings.TryGetCsvUrl(TabName, nameof(LocalizationExporter), out string csvUrl))
         {
             return;
         }
 
-        if (settings == null || !settings.IsConfigured)
-        {
-            Debug.LogError($"{nameof(LocalizationExporter)}: set the sheet ID first. Use {SettingsMenuPath}.");
-            SelectSettings();
-            return;
-        }
-
-        _request = UnityWebRequest.Get(settings.CsvUrl);
+        _request = UnityWebRequest.Get(csvUrl);
         _request.SendWebRequest();
 
         EditorApplication.update += PollRequest;
-    }
-
-    [MenuItem(SettingsMenuPath)]
-    private static void SelectSettings()
-    {
-        if (!TryFindSettings(out LocalizationExportSettings settings))
-        {
-            return;
-        }
-
-        if (settings == null)
-        {
-            settings = ScriptableObject.CreateInstance<LocalizationExportSettings>();
-            AssetDatabase.CreateAsset(settings, DefaultSettingsPath);
-            AssetDatabase.SaveAssets();
-        }
-
-        Selection.activeObject = settings;
-        EditorGUIUtility.PingObject(settings);
-    }
-
-    private static bool TryFindSettings(out LocalizationExportSettings settings)
-    {
-        string[] guids = AssetDatabase.FindAssets($"t:{nameof(LocalizationExportSettings)}");
-        settings = null;
-
-        if (guids.Length == 0)
-        {
-            return true;
-        }
-
-        if (guids.Length > 1)
-        {
-            string[] paths = new string[guids.Length];
-
-            for (int i = 0; i < guids.Length; i++)
-            {
-                paths[i] = AssetDatabase.GUIDToAssetPath(guids[i]);
-            }
-
-            Debug.LogError($"{nameof(LocalizationExporter)}: found {guids.Length} {nameof(LocalizationExportSettings)} assets. Keep only one.\n{string.Join("\n", paths)}");
-            return false;
-        }
-
-        settings = AssetDatabase.LoadAssetAtPath<LocalizationExportSettings>(AssetDatabase.GUIDToAssetPath(guids[0]));
-        return true;
     }
 
     private static void PollRequest()
@@ -120,21 +55,10 @@ public static class LocalizationExporter
 
         try
         {
-            if (_request.result != UnityWebRequest.Result.Success)
+            if (SheetExportUtility.TryGetCsv(_request, TabName, nameof(LocalizationExporter), out string csv))
             {
-                Debug.LogError($"{nameof(LocalizationExporter)}: download failed. {_request.error}");
-                return;
+                ExportFromCsv(csv);
             }
-
-            string csv = _request.downloadHandler.text;
-
-            if (csv.TrimStart().StartsWith("<", StringComparison.Ordinal))
-            {
-                Debug.LogError($"{nameof(LocalizationExporter)}: received HTML instead of CSV. Share the sheet as 'Anyone with the link - Viewer'.");
-                return;
-            }
-
-            ExportFromCsv(csv);
         }
         finally
         {
@@ -146,8 +70,9 @@ public static class LocalizationExporter
     private static void ExportFromCsv(string csv)
     {
         List<List<string>> rows = CsvParser.Parse(csv);
-        List<string> errors = new List<string>();
-        List<string> warnings = new List<string>();
+        SheetExportResult result = new SheetExportResult();
+        List<string> errors = result.Errors;
+        List<string> warnings = result.Warnings;
 
         if (rows.Count == 0)
         {
@@ -157,8 +82,8 @@ public static class LocalizationExporter
 
         List<string> header = rows[0];
 
-        int keyColumn = FindColumn(header, KeyColumnName);
-        int groupColumn = FindColumn(header, GroupColumnName);
+        int keyColumn = SheetExportUtility.FindColumn(header, KeyColumnName);
+        int groupColumn = SheetExportUtility.FindColumn(header, GroupColumnName);
 
         LocalizationGroup[] groups = (LocalizationGroup[])Enum.GetValues(typeof(LocalizationGroup));
         Language[] languages = (Language[])Enum.GetValues(typeof(Language));
@@ -173,7 +98,7 @@ public static class LocalizationExporter
         foreach (Language language in languages)
         {
             string code = LocalizationManager.GetCode(language);
-            int column = FindColumn(header, code);
+            int column = SheetExportUtility.FindColumn(header, code);
 
             if (column < 0)
             {
@@ -186,7 +111,7 @@ public static class LocalizationExporter
 
         if (errors.Count > 0)
         {
-            LogResult(errors, warnings);
+            LogResult(result);
             return;
         }
 
@@ -210,11 +135,11 @@ public static class LocalizationExporter
         for (int rowIndex = 1; rowIndex < rows.Count; rowIndex++)
         {
             List<string> row = rows[rowIndex];
-            string key = GetCell(row, keyColumn).Trim();
+            string key = SheetExportUtility.GetCell(row, keyColumn).Trim();
 
             int sheetRow = rowIndex + 1;
 
-            if (key.Length == 0 || key.StartsWith(CommentRowPrefix, StringComparison.Ordinal))
+            if (key.Length == 0 || SheetExportUtility.IsComment(key))
             {
                 continue;
             }
@@ -231,7 +156,7 @@ public static class LocalizationExporter
                 continue;
             }
 
-            string groupText = groupColumn < 0 ? string.Empty : GetCell(row, groupColumn).Trim();
+            string groupText = groupColumn < 0 ? string.Empty : SheetExportUtility.GetCell(row, groupColumn).Trim();
 
             if (!TryParseGroup(groupText, out LocalizationGroup rowGroup))
             {
@@ -242,11 +167,11 @@ public static class LocalizationExporter
             orderedKeys.Add(key);
             keyCounts[rowGroup]++;
 
-            string fallbackValue = GetCell(row, languageColumns[LocalizationManager.FallbackLanguage]);
+            string fallbackValue = SheetExportUtility.GetCell(row, languageColumns[LocalizationManager.FallbackLanguage]);
 
             foreach (Language language in languages)
             {
-                string value = GetCell(row, languageColumns[language]);
+                string value = SheetExportUtility.GetCell(row, languageColumns[language]);
                 string code = LocalizationManager.GetCode(language);
 
                 if (value.Length == 0)
@@ -276,62 +201,22 @@ public static class LocalizationExporter
 
         if (errors.Count > 0)
         {
-            LogResult(errors, warnings);
+            LogResult(result);
             return;
         }
 
         foreach (Language language in languages)
         {
-            WriteIfChanged(GetBootAssetPath(language), JsonConvert.SerializeObject(tables[LocalizationGroup.Boot][language], Formatting.Indented));
-            WriteIfChanged(GetMainAssetPath(language), JsonConvert.SerializeObject(tables[LocalizationGroup.Main][language], Formatting.Indented));
+            LocalizationExportUtility.WriteBootTable(language, tables[LocalizationGroup.Boot][language]);
+            LocalizationExportUtility.WriteMainTable(language, tables[LocalizationGroup.Main][language]);
         }
 
-        WriteIfChanged(KeysFilePath, keysSource);
+        SheetExportUtility.WriteIfChanged(KeysFilePath, keysSource);
 
-        AssetDatabase.Refresh();
-        RegisterMainAddressables(languages);
+        LocalizationExportUtility.RegisterMainAddressables(languages, nameof(LocalizationExporter));
 
-        LogResult(errors, warnings);
+        LogResult(result);
         Debug.Log($"{nameof(LocalizationExporter)}: exported {orderedKeys.Count} keys (Boot {keyCounts[LocalizationGroup.Boot]}, Main {keyCounts[LocalizationGroup.Main]}) for {languages.Length} languages.");
-    }
-
-    private static string GetBootAssetPath(Language language)
-    {
-        return ResourcesRoot + LocalizationManager.GetBootResourcesPath(language) + ".json";
-    }
-
-    private static string GetMainAssetPath(Language language)
-    {
-        return MainAssetFolder + LocalizationManager.GetCode(language) + ".json";
-    }
-
-    private static void RegisterMainAddressables(Language[] languages)
-    {
-        AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
-        AddressableAssetGroup group = settings.FindGroup(AddressableGroupName);
-
-        if (group == null)
-        {
-            group = settings.CreateGroup(AddressableGroupName, false, false, true, null, typeof(BundledAssetGroupSchema), typeof(ContentUpdateGroupSchema));
-        }
-
-        foreach (Language language in languages)
-        {
-            string path = GetMainAssetPath(language);
-            string guid = AssetDatabase.AssetPathToGUID(path);
-
-            if (string.IsNullOrEmpty(guid))
-            {
-                Debug.LogError($"{nameof(LocalizationExporter)}: '{path}' is not imported. Addressable entry was not created.");
-                continue;
-            }
-
-            AddressableAssetEntry entry = settings.CreateOrMoveEntry(guid, group, false, false);
-            entry.SetAddress(LocalizationManager.GetMainAddress(language), false);
-        }
-
-        settings.SetDirty(AddressableAssetSettings.ModificationEvent.BatchModification, null, true, true);
-        AssetDatabase.SaveAssets();
     }
 
     private static bool TryParseGroup(string text, out LocalizationGroup group)
@@ -343,24 +228,6 @@ public static class LocalizationExporter
         }
 
         return Enum.TryParse(text, true, out group) && Enum.IsDefined(typeof(LocalizationGroup), group);
-    }
-
-    private static int FindColumn(List<string> header, string name)
-    {
-        for (int i = 0; i < header.Count; i++)
-        {
-            if (string.Equals(header[i].Trim(), name, StringComparison.OrdinalIgnoreCase))
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    private static string GetCell(List<string> row, int column)
-    {
-        return column < row.Count ? row[column] : string.Empty;
     }
 
     private static bool HasSamePlaceholders(string source, string translation)
@@ -424,34 +291,13 @@ public static class LocalizationExporter
         return builder.ToString();
     }
 
-    private static void WriteIfChanged(string path, string content)
+    private static void LogResult(SheetExportResult result)
     {
-        string normalized = content.Replace("\r\n", "\n");
+        result.Log(nameof(LocalizationExporter));
 
-        if (File.Exists(path) && File.ReadAllText(path).Replace("\r\n", "\n") == normalized)
+        if (result.HasErrors)
         {
-            return;
-        }
-
-        Directory.CreateDirectory(Path.GetDirectoryName(path));
-        File.WriteAllText(path, normalized, new UTF8Encoding(false));
-    }
-
-    private static void LogResult(List<string> errors, List<string> warnings)
-    {
-        foreach (string warning in warnings)
-        {
-            Debug.LogWarning($"{nameof(LocalizationExporter)}: {warning}");
-        }
-
-        foreach (string error in errors)
-        {
-            Debug.LogError($"{nameof(LocalizationExporter)}: {error}");
-        }
-
-        if (errors.Count > 0)
-        {
-            Debug.LogError($"{nameof(LocalizationExporter)}: export canceled. Fix {errors.Count} error(s) in the sheet. No files were written.");
+            Debug.LogError($"{nameof(LocalizationExporter)}: export canceled. Fix {result.Errors.Count} error(s) in the sheet. No files were written.");
         }
     }
 }

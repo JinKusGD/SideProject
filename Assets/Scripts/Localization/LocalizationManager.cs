@@ -4,8 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
-using UnityEngine.ResourceManagement.AsyncOperations;
 
 public static class LocalizationManager
 {
@@ -218,17 +216,9 @@ public static class LocalizationManager
 
     private static async UniTask<Dictionary<string, string>> LoadMainTableAsync(Language language, CancellationToken cancellationToken)
     {
-        AsyncOperationHandle<TextAsset> handle = Addressables.LoadAssetAsync<TextAsset>(GetMainAddress(language));
+        Dictionary<string, string> table = await AddressableJsonLoader.LoadAsync<Dictionary<string, string>>(GetMainAddress(language), cancellationToken);
 
-        try
-        {
-            TextAsset tableAsset = await handle.ToUniTask(cancellationToken: cancellationToken);
-            return ParseTable(tableAsset.text);
-        }
-        finally
-        {
-            Addressables.Release(handle);
-        }
+        return table ?? new Dictionary<string, string>();
     }
 
     private static Dictionary<string, string> ParseTable(string json)
