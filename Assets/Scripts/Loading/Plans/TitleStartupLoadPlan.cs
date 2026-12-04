@@ -18,7 +18,8 @@ public sealed class TitleStartupLoadPlan : ILoadPlan
             new AddressablesCatalogStep(),
             new AddressablesDownloadStep("resources", LocalizationKeys.UiLoadingStepResources, PatchLabel),
 
-            new GeneralLoadStep("strings", LocalizationKeys.UiLoadingStepStrings, LoadMainStringsAsync)
+            new GeneralLoadStep("strings", LocalizationKeys.UiLoadingStepStrings, LoadMainStringsAsync),
+            new GeneralLoadStep("tables", LocalizationKeys.UiLoadingStepStrings, DataManager.LoadAllAsync),
         };
 
         return steps;

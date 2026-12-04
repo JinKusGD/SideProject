@@ -6,10 +6,13 @@ using UnityEngine;
 public static class DataManager
 {
     public const string LoadingBackgroundAddress = "Data/LoadingBackground";
+    public const string LoadingTipAddress = "Data/LoadingTip";
 
     public static bool IsLoaded { get; private set; }
 
     public static LoadingBackgroundTable LoadingBackground { get; private set; } = LoadingBackgroundTable.Empty;
+
+    public static LoadingTipTable LoadingTip { get; private set; } = LoadingTipTable.Empty;
 
     public static async UniTask LoadAllAsync(CancellationToken cancellationToken)
     {
@@ -18,9 +21,12 @@ public static class DataManager
             return;
         }
 
-        LoadingBackgroundData[] loadingBackgroundDatas = await LoadRowsAsync<LoadingBackgroundData>(LoadingBackgroundAddress, cancellationToken);
+        (LoadingBackgroundData[] loadingBackgroundDatas, LoadingTipData[] loadingTipDatas) = await UniTask.WhenAll(
+            LoadRowsAsync<LoadingBackgroundData>(LoadingBackgroundAddress, cancellationToken),
+            LoadRowsAsync<LoadingTipData>(LoadingTipAddress, cancellationToken));
 
         LoadingBackground = new LoadingBackgroundTable(loadingBackgroundDatas);
+        LoadingTip = new LoadingTipTable(loadingTipDatas);
         IsLoaded = true;
     }
 
@@ -36,5 +42,6 @@ public static class DataManager
     {
         IsLoaded = false;
         LoadingBackground = LoadingBackgroundTable.Empty;
+        LoadingTip = LoadingTipTable.Empty;
     }
 }

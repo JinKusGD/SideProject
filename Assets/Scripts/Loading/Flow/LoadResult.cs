@@ -15,10 +15,8 @@ public readonly struct LoadResult
 
     public LoadResultStatus Status { get; }
 
-    // Status가 Failed일 때만 의미가 있다.
     public LoadFailure Failure { get; }
 
-    // Status가 DownloadConfirmationRequired일 때만 의미가 있다.
     public long DownloadBytes { get; }
 
     public static LoadResult Failed(LoadFailure failure)
