@@ -220,7 +220,7 @@ public static class LoadingBackgroundExporter
 
     private static void ValidateSpriteAddress(LoadingBackgroundData data, string label, Dictionary<string, AddressableAssetEntry> addressEntries, List<string> errors)
     {
-        if (string.IsNullOrWhiteSpace(data.SpriteAddress))
+        if (!data.HasSpriteAddress)
         {
             errors.Add($"{label}: '{SpriteAddressColumn}' is empty.");
             return;
@@ -240,7 +240,7 @@ public static class LoadingBackgroundExporter
 
     private static void ValidateScene(LoadingBackgroundData data, string label, HashSet<string> sceneNames, List<string> errors)
     {
-        if (data.HasSceneCondition && !sceneNames.Contains(data.TargetSceneName))
+        if (data.HasTargetScene && !sceneNames.Contains(data.TargetSceneName))
         {
             errors.Add($"{label}: '{data.TargetSceneName}' is not in {nameof(SceneNames)}. Use one of: {string.Join(", ", sceneNames)}.");
         }
@@ -259,7 +259,7 @@ public static class LoadingBackgroundExporter
 
     private static void ValidateHour(int? hour, string label, string column, List<string> errors)
     {
-        if (hour.HasValue && (hour.Value < LoadingBackgroundData.MinHour || hour.Value > LoadingBackgroundData.MaxHour))
+        if (hour.HasValue && !LoadingBackgroundData.IsValidHour(hour.Value))
         {
             errors.Add($"{label}: '{column}' must be {LoadingBackgroundData.MinHour}~{LoadingBackgroundData.MaxHour}, but was {hour.Value}.");
         }
@@ -267,7 +267,7 @@ public static class LoadingBackgroundExporter
 
     private static bool IsDefaultRow(LoadingBackgroundData data)
     {
-        return !data.HasSceneCondition && !data.HasTimeRange;
+        return !data.HasTargetScene && !data.HasTimeRange;
     }
 
     private static bool IsSpriteAsset(AddressableAssetEntry entry)

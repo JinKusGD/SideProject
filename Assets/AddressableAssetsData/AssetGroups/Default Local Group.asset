@@ -14,7 +14,37 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
   m_GroupName: Default Local Group
   m_GUID: 68b4827a46478ca4695f45d15b3b2f74
-  m_SerializeEntries: []
+  m_SerializeEntries:
+  - m_GUID: a422c915e05f4d3e96c531f60a05e9ec
+    m_Address: Loading/Background/Default_Day
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: ba28c37746e6400992f6aee956f07a00
+    m_Address: Loading/Background/Default_Night
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: bcb12678852e40d68d210da4b6810775
+    m_Address: Loading/Background/Game_Day
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: e87ee00662cc455bad3311982431c323
+    m_Address: Loading/Background/Game_Night
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: ea368911a3874462ab199cf86a3c9ed1
+    m_Address: Loading/Background/Default
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 50c264c05032ecf4baf788a2dfb6e3a8, type: 2}
   m_SchemaSet:

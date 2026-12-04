@@ -1,0 +1,37 @@
+[
+  {
+    "SpriteAddress": "Loading/Background/Default",
+    "Priority": 0,
+    "TargetSceneName": null,
+    "StartHour": null,
+    "EndHour": null
+  },
+  {
+    "SpriteAddress": "Loading/Background/Default_Day",
+    "Priority": 10,
+    "TargetSceneName": null,
+    "StartHour": 6,
+    "EndHour": 21
+  },
+  {
+    "SpriteAddress": "Loading/Background/Default_Night",
+    "Priority": 10,
+    "TargetSceneName": null,
+    "StartHour": 22,
+    "EndHour": 5
+  },
+  {
+    "SpriteAddress": "Loading/Background/Game_Day",
+    "Priority": 20,
+    "TargetSceneName": "Game",
+    "StartHour": 6,
+    "EndHour": 21
+  },
+  {
+    "SpriteAddress": "Loading/Background/Game_Night",
+    "Priority": 20,
+    "TargetSceneName": "Game",
+    "StartHour": 22,
+    "EndHour": 5
+  }
+]
