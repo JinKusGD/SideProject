@@ -1,1 +1,10 @@
-{}
+{
+  "UI_LOADING_TIP_TITLE_01": "Tip Title 1",
+  "UI_LOADING_TIP_TITLE_02": "Tip Title 2",
+  "UI_LOADING_TIP_TITLE_03": "Tip Title 3",
+  "UI_LOADING_TIP_TITLE_04": "Tip Title 4",
+  "UI_LOADING_TIP_DESC_01": "First Tip",
+  "UI_LOADING_TIP_DESC_02": "Second Tip",
+  "UI_LOADING_TIP_DESC_03": "Third Tip",
+  "UI_LOADING_TIP_DESC_04": "Fourth Tip"
+}

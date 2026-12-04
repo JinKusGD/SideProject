@@ -15,6 +15,12 @@ MonoBehaviour:
   m_GroupName: Data
   m_GUID: 8da727fe837e19f4a9aed743da479698
   m_SerializeEntries:
+  - m_GUID: 0dc6ad8d85167dd4ea1d18cec056ead1
+    m_Address: Data/LoadingTip
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: b00f4b61ac238be4ba27137186cb9e6e
     m_Address: Data/LoadingBackground
     m_ReadOnly: 0

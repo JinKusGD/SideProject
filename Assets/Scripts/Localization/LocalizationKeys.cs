@@ -48,4 +48,12 @@ public static class LocalizationKeys
     public const string UiButtonRetry = "UI_BUTTON_RETRY";
     public const string UiButtonDownload = "UI_BUTTON_DOWNLOAD";
     public const string UiButtonCancel = "UI_BUTTON_CANCEL";
+    public const string UiLoadingTipTitle01 = "UI_LOADING_TIP_TITLE_01";
+    public const string UiLoadingTipTitle02 = "UI_LOADING_TIP_TITLE_02";
+    public const string UiLoadingTipTitle03 = "UI_LOADING_TIP_TITLE_03";
+    public const string UiLoadingTipTitle04 = "UI_LOADING_TIP_TITLE_04";
+    public const string UiLoadingTipDesc01 = "UI_LOADING_TIP_DESC_01";
+    public const string UiLoadingTipDesc02 = "UI_LOADING_TIP_DESC_02";
+    public const string UiLoadingTipDesc03 = "UI_LOADING_TIP_DESC_03";
+    public const string UiLoadingTipDesc04 = "UI_LOADING_TIP_DESC_04";
 }

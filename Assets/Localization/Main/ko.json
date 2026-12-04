@@ -1,1 +1,10 @@
-{}
+{
+  "UI_LOADING_TIP_TITLE_01": "팁 제목 1",
+  "UI_LOADING_TIP_TITLE_02": "팁 제목 2",
+  "UI_LOADING_TIP_TITLE_03": "팁 제목 3",
+  "UI_LOADING_TIP_TITLE_04": "팁 제목 4",
+  "UI_LOADING_TIP_DESC_01": "팁 1번입니다.",
+  "UI_LOADING_TIP_DESC_02": "팁 2번입니다.",
+  "UI_LOADING_TIP_DESC_03": "팁 3번입니다.",
+  "UI_LOADING_TIP_DESC_04": "팁 4번입니다."
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "TitleKey": "UI_LOADING_TIP_TITLE_01",
+    "DescriptionKey": "UI_LOADING_TIP_DESC_01"
+  },
+  {
+    "TitleKey": "UI_LOADING_TIP_TITLE_02",
+    "DescriptionKey": "UI_LOADING_TIP_DESC_02"
+  },
+  {
+    "TitleKey": "UI_LOADING_TIP_TITLE_03",
+    "DescriptionKey": "UI_LOADING_TIP_DESC_03"
+  },
+  {
+    "TitleKey": "UI_LOADING_TIP_TITLE_04",
+    "DescriptionKey": "UI_LOADING_TIP_DESC_04"
+  }
+]
