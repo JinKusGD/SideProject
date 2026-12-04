@@ -23,6 +23,45 @@ public class TitleUI : MonoBehaviour
 
     private void Awake()
     {
+        if (!HasAllReferences())
+        {
+            enabled = false;
+            return;
+        }
+
+        _downloadDetailView.Hide();
+        _loginPopup.Hide();
+        _failurePopup.Hide();
+        _downloadConfirmPopup.Hide();
+    }
+
+    private void Start()
+    {
+        _session = new LoadingSession();
+        SubscribeSession();
+
+        RunLoadingAsync(destroyCancellationToken).Forget();
+    }
+
+    private void Update()
+    {
+        ILoadingStatus status = _session.Status;
+
+        if (status == null || !status.IsRunning)
+        {
+            return;
+        }
+
+        UpdateStepMessage(status.CurrentStepMessageKey);
+    }
+
+    private void OnDestroy()
+    {
+        UnsubscribeSession();
+    }
+
+    private bool HasAllReferences()
+    {
         bool hasAllReferences = true;
 
         hasAllReferences &= UnityUtility.CheckReference(_statusMessageText, nameof(_statusMessageText), this);
@@ -34,8 +73,7 @@ public class TitleUI : MonoBehaviour
 
         if (!hasAllReferences)
         {
-            enabled = false;
-            return;
+            return false;
         }
 
         hasAllReferences &= _statusIndicator.HasAllReferences();
@@ -44,40 +82,17 @@ public class TitleUI : MonoBehaviour
         hasAllReferences &= _failurePopup.HasAllReferences();
         hasAllReferences &= _downloadConfirmPopup.HasAllReferences();
 
-        _downloadDetailView.Hide();
-        _loginPopup.Hide();
-        _failurePopup.Hide();
-        _downloadConfirmPopup.Hide();
-
-        enabled = hasAllReferences;
+        return hasAllReferences;
     }
 
-    private void Start()
+    private void SubscribeSession()
     {
-        _session = new LoadingSession();
         _session.RetryStarted += OnRetryStarted;
         _session.FallingBackToBoot += OnFallingBackToBoot;
         _session.DownloadStarted += OnDownloadStarted;
-
-        RunLoadingAsync(destroyCancellationToken).Forget();
     }
 
-    private void Update()
-    {
-        ILoadingStatus status = _session.Status;
-
-        if (status == null)
-        {
-            return;
-        }
-
-        if (status.IsRunning)
-        {
-            UpdateStepMessage(status.CurrentStepMessageKey);
-        }
-    }
-
-    private void OnDestroy()
+    private void UnsubscribeSession()
     {
         if (_session == null)
         {
@@ -95,25 +110,16 @@ public class TitleUI : MonoBehaviour
 
         while (result.Status == LoadResultStatus.Failed || result.Status == LoadResultStatus.DownloadConfirmationRequired)
         {
-            bool shouldResume;
-
-            if (result.Status == LoadResultStatus.DownloadConfirmationRequired)
-            {
-                shouldResume = await ResolveDownloadConfirmationAsync(result.DownloadBytes, cancellationToken);
-            }
-            else
-            {
-                shouldResume = await ResolveFailureAsync(result.Failure, cancellationToken);
-            }
+            bool shouldResume = await ResolveResultAsync(result, cancellationToken);
 
             if (!shouldResume)
             {
                 return;
             }
 
-            bool isYieldCanceled = await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken).SuppressCancellationThrow();
+            bool isCanceled = await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken).SuppressCancellationThrow();
 
-            if (isYieldCanceled)
+            if (isCanceled)
             {
                 return;
             }
@@ -125,6 +131,16 @@ public class TitleUI : MonoBehaviour
         {
             await CompleteLoadingAsync(cancellationToken);
         }
+    }
+
+    private UniTask<bool> ResolveResultAsync(LoadResult result, CancellationToken cancellationToken)
+    {
+        if (result.Status == LoadResultStatus.DownloadConfirmationRequired)
+        {
+            return ResolveDownloadConfirmationAsync(result.DownloadBytes, cancellationToken);
+        }
+
+        return ResolveFailureAsync(result.Failure, cancellationToken);
     }
 
     private async UniTask<bool> ResolveDownloadConfirmationAsync(long downloadBytes, CancellationToken cancellationToken)
@@ -217,29 +233,31 @@ public class TitleUI : MonoBehaviour
 
     private void ShowRetryingMessage(int retryCount, int maxRetryCount)
     {
-        _displayedStepMessageKey = null;
-        _statusMessageText.SetKey(LocalizationKeys.UiLoadingRetrying, retryCount, maxRetryCount);
+        SetStatusMessage(LocalizationKeys.UiLoadingRetrying, retryCount, maxRetryCount);
         _statusIndicator.ShowLoading();
     }
 
     private void ShowFailureMessage()
     {
-        _displayedStepMessageKey = null;
-        _statusMessageText.SetKey(LocalizationKeys.UiLoadingFailed);
+        SetStatusMessage(LocalizationKeys.UiLoadingFailed);
         _statusIndicator.ShowFailed();
     }
 
     private void ShowCompletedMessage()
     {
-        _displayedStepMessageKey = null;
-        _statusMessageText.SetKey(LocalizationKeys.UiLoadingCompleted);
+        SetStatusMessage(LocalizationKeys.UiLoadingCompleted);
         _statusIndicator.ShowCompleted();
     }
 
     private void ShowUpdateCheckedMessage()
     {
-        _displayedStepMessageKey = null;
-        _statusMessageText.SetKey(LocalizationKeys.UiLoadingUpdateChecked);
+        SetStatusMessage(LocalizationKeys.UiLoadingUpdateChecked);
         _statusIndicator.ShowCompleted();
+    }
+
+    private void SetStatusMessage(string messageKey, params object[] args)
+    {
+        _displayedStepMessageKey = null;
+        _statusMessageText.SetKey(messageKey, args);
     }
 }
