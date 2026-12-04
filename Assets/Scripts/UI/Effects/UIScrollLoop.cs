@@ -16,7 +16,7 @@ public class UIScrollLoop : MonoBehaviour
 
     private void Awake()
     {
-        _rectTransform = (RectTransform)transform; //새로 알게된 내용(기존 참조 재사용->성능상 좋음)
+        _rectTransform = (RectTransform)transform;
         _origin = _rectTransform.anchoredPosition;
     }
 
